@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.aidemo.mapper.DemoProductMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.aidemo.domain.DemoProduct">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="productName" column="product_name" jdbcType="VARCHAR"/>
+            <result property="priceYuan" column="price_yuan" jdbcType="DECIMAL"/>
+            <result property="stockStatus" column="stock_status" jdbcType="VARCHAR"/>
+            <result property="promotion" column="promotion" jdbcType="VARCHAR"/>
+            <result property="createdAt" column="created_at" jdbcType="TIMESTAMP"/>
+            <result property="updatedAt" column="updated_at" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,product_name,price_yuan,
+        stock_status,promotion,created_at,
+        updated_at
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List" />
+        from demo_product
+        where  id = #{id,jdbcType=BIGINT} 
+    </select>
+
+    <select id="selectByProductName" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List" />
+        from demo_product
+        where product_name = #{productName,jdbcType=VARCHAR}
+        limit 1
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+        delete from demo_product
+        where  id = #{id,jdbcType=BIGINT} 
+    </delete>
+    <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.example.aidemo.domain.DemoProduct" useGeneratedKeys="true">
+        insert into demo_product
+        ( id,product_name,price_yuan
+        ,stock_status,promotion,created_at
+        ,updated_at)
+        values (#{id,jdbcType=BIGINT},#{productName,jdbcType=VARCHAR},#{priceYuan,jdbcType=DECIMAL}
+        ,#{stockStatus,jdbcType=VARCHAR},#{promotion,jdbcType=VARCHAR},#{createdAt,jdbcType=TIMESTAMP}
+        ,#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="com.example.aidemo.domain.DemoProduct" useGeneratedKeys="true">
+        insert into demo_product
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+                <if test="id != null">id,</if>
+                <if test="productName != null">product_name,</if>
+                <if test="priceYuan != null">price_yuan,</if>
+                <if test="stockStatus != null">stock_status,</if>
+                <if test="promotion != null">promotion,</if>
+                <if test="createdAt != null">created_at,</if>
+                <if test="updatedAt != null">updated_at,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+                <if test="id != null">#{id,jdbcType=BIGINT},</if>
+                <if test="productName != null">#{productName,jdbcType=VARCHAR},</if>
+                <if test="priceYuan != null">#{priceYuan,jdbcType=DECIMAL},</if>
+                <if test="stockStatus != null">#{stockStatus,jdbcType=VARCHAR},</if>
+                <if test="promotion != null">#{promotion,jdbcType=VARCHAR},</if>
+                <if test="createdAt != null">#{createdAt,jdbcType=TIMESTAMP},</if>
+                <if test="updatedAt != null">#{updatedAt,jdbcType=TIMESTAMP},</if>
+        </trim>
+    </insert>
+    <update id="updateByPrimaryKeySelective" parameterType="com.example.aidemo.domain.DemoProduct">
+        update demo_product
+        <set>
+                <if test="productName != null">
+                    product_name = #{productName,jdbcType=VARCHAR},
+                </if>
+                <if test="priceYuan != null">
+                    price_yuan = #{priceYuan,jdbcType=DECIMAL},
+                </if>
+                <if test="stockStatus != null">
+                    stock_status = #{stockStatus,jdbcType=VARCHAR},
+                </if>
+                <if test="promotion != null">
+                    promotion = #{promotion,jdbcType=VARCHAR},
+                </if>
+                <if test="createdAt != null">
+                    created_at = #{createdAt,jdbcType=TIMESTAMP},
+                </if>
+                <if test="updatedAt != null">
+                    updated_at = #{updatedAt,jdbcType=TIMESTAMP},
+                </if>
+        </set>
+        where   id = #{id,jdbcType=BIGINT} 
+    </update>
+    <update id="updateByPrimaryKey" parameterType="com.example.aidemo.domain.DemoProduct">
+        update demo_product
+        set 
+            product_name =  #{productName,jdbcType=VARCHAR},
+            price_yuan =  #{priceYuan,jdbcType=DECIMAL},
+            stock_status =  #{stockStatus,jdbcType=VARCHAR},
+            promotion =  #{promotion,jdbcType=VARCHAR},
+            created_at =  #{createdAt,jdbcType=TIMESTAMP},
+            updated_at =  #{updatedAt,jdbcType=TIMESTAMP}
+        where   id = #{id,jdbcType=BIGINT} 
+    </update>
+</mapper>

@@ -1,0 +1,65 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password: 如有密码再打开
+  datasource:
+    # 与 Navicat 中实际库名一致（你当前 chat_message 在 mychat 库）
+    url: jdbc:mysql://localhost:3306/mychat?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # MyBatis
+  # （如果你用的是 Mapper 接口 + @Select/@Insert 注解，可不需要 mapper-locations）
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: qwen2.5:3b
+      embedding:
+        options:
+          model: nomic-embed-text
+
+# 会话消息在 Redis 中的空闲过期（分钟），与原先 SessionService 30 分钟一致，可改
+chat:
+  history:
+    redis-ttl-minutes: 30
+
+# 上传文档保存目录（相对项目工作目录），可向量化 PDF/Word/TXT 等 Tika 支持的格式
+app:
+  document:
+    upload-dir: ./data/uploads
+  # 为 true 时：RAG 检索后、以及上传入库后会在控制台打印向量相关摘要（开发用）
+  rag:
+    debug-vector-log: true
+
+logging:
+  level:
+    com.example.aidemo.service.RagService: INFO
+    com.example.aidemo.service.DocumentLoadService: INFO
+
+mybatis:
+  # 放你的 XML Mapper 文件的位置：src/main/resources/mappers 下
+  # 例如：src/main/resources/mappers/user/UserMapper.xml
+  mapper-locations: classpath*:mapper/**/*.xml
+  # 如果你有实体类用于类型别名（可选）
+  # type-aliases-package: com.example.aidemo.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开发阶段打印 SQL（可选：想关掉就删这一行）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
