@@ -19,13 +19,25 @@ spring:
   datasource:
     # 与 Navicat 中实际库名一致（你当前 chat_message 在 mychat 库）
     url: jdbc:mysql://localhost:3306/mychat?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8
-    username: root
-    password: root
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:changeme}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   # MyBatis
   # （如果你用的是 Mapper 接口 + @Select/@Insert 注解，可不需要 mapper-locations）
   ai:
+    mcp:
+      server:
+        enabled: true
+        protocol: STREAMABLE
+        type: SYNC
+        name: ai-demo-mcp
+        version: 0.4.0
+        instructions: |
+          京东客服演示 MCP：订单/商品请用 queryOrder、queryProduct；
+          政策与文档类请用 searchKnowledgeBase；店铺边界说明用 getShopOfficialBrief。
+        streamable-http:
+          mcp-endpoint: /mcp
     ollama:
       base-url: http://localhost:11434
       chat:
@@ -47,6 +59,15 @@ app:
   # 为 true 时：RAG 检索后、以及上传入库后会在控制台打印向量相关摘要（开发用）
   rag:
     debug-vector-log: true
+  # 「官方说明」层：写入 System Prompt，且可通过 MCP getShopOfficialBrief 读取
+  shop:
+    brand: 京东智能客服（演示）
+    official-notice: |
+      本环境为演示：订单与商品数据来自本地 demo 库；回答中的价格/库存以工具查询结果为准。
+      向量库中的文档来自上传或 classpath，若未命中请引导用户联系人工或上传资料。
+    highlights:
+      - 订单号、商品名务必通过工具查询，禁止编造。
+      - 政策类问题请结合检索到的参考资料作答。
 
 logging:
   level:

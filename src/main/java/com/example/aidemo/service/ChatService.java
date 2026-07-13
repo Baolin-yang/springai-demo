@@ -1,5 +1,9 @@
 package com.example.aidemo.service;
 
+import com.example.aidemo.configuration.ShopBusinessProperties;
+import com.example.aidemo.dto.ChatRagAnswer;
+import com.example.aidemo.dto.RagSourceItem;
+import com.example.aidemo.tool.AiDemoExtensionTools;
 import com.example.aidemo.tool.CustomerServiceTool;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
@@ -15,12 +19,14 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 对话业务：RAG、同步/流式调用模型；多会话状态由 {@link ChatHistoryService}（MySQL + Redis）维护。
+ * 对话业务：RAG、同步/流式调用模型；多会话状态由（MySQL + Redis）维护。
  */
 @Service
 public class ChatService {
 
     public static final String DEFAULT_SESSION_ID = "default";
+
+    private static final int RAG_SOURCE_PREVIEW_CHARS = 400;
 
     private static final String BASE_SYSTEM_PROMPT =
             "你是京东商城的智能客服小京。" +
@@ -36,17 +42,21 @@ public class ChatService {
     private final ChatClient chatClient;
     private final RagService ragService;
     private final ChatHistoryService chatHistoryService;
+    private final ShopBusinessProperties shopBusinessProperties;
 
     public ChatService(ChatClient.Builder chatClientBuilder,
                        RagService ragService,
                        ChatHistoryService chatHistoryService,
-                       CustomerServiceTool customerServiceTool) {
-        // 默认注册订单/商品工具，同步与流式对话均可触发（取决于模型是否支持 tool calling）
+                       CustomerServiceTool customerServiceTool,
+                       AiDemoExtensionTools aiDemoExtensionTools,
+                       ShopBusinessProperties shopBusinessProperties) {
+        // 订单/商品 + 知识库检索/官方说明工具；同步与流式均可触发（取决于模型是否支持 tool calling）
         this.chatClient = chatClientBuilder
-                .defaultTools(customerServiceTool)
+                .defaultTools(customerServiceTool, aiDemoExtensionTools)
                 .build();
         this.ragService = ragService;
         this.chatHistoryService = chatHistoryService;
+        this.shopBusinessProperties = shopBusinessProperties;
     }
 
     public String normalizeSessionId(String sessionId) {
@@ -70,6 +80,21 @@ public class ChatService {
         String sid = normalizeSessionId(sessionId);
         String ragContext = RAG_INSTRUCTION_PREFIX + buildRetrievedContext(message);
         return doChat(sid, message, ragContext, userId);
+    }
+
+    /**
+     * 与 {@link #chatWithRag(String, String, String)} 相同推理流程，额外返回 RAG 命中片段便于溯源与前端展示。
+     */
+    public ChatRagAnswer chatWithRagDetail(String sessionId, String message, String userId) {
+        String sid = normalizeSessionId(sessionId);
+        List<Document> docs = ragService.search(message);
+        List<RagSourceItem> sources = docs.stream()
+                .map(d -> RagSourceItem.fromDocument(d, RAG_SOURCE_PREVIEW_CHARS))
+                .collect(Collectors.toList());
+        String ragText = docs.stream().map(Document::getText).collect(Collectors.joining("\n"));
+        String ragContext = RAG_INSTRUCTION_PREFIX + ragText;
+        String reply = doChat(sid, message, ragContext, userId);
+        return new ChatRagAnswer(reply, sources);
     }
 
     public List<String> getHistoryLines(String sessionId) {
@@ -128,9 +153,16 @@ public class ChatService {
 
     private List<Message> buildPromptMessages(List<Message> past, String augmentedUserContent) {
         List<Message> list = new ArrayList<>();
-        list.add(new SystemMessage(BASE_SYSTEM_PROMPT));
+        list.add(new SystemMessage(buildSystemText()));
         list.addAll(past);
         list.add(new UserMessage(augmentedUserContent));
         return list;
+    }
+
+    private String buildSystemText() {
+        if (!shopBusinessProperties.hasPromptAugmentation()) {
+            return BASE_SYSTEM_PROMPT;
+        }
+        return BASE_SYSTEM_PROMPT + "\n\n【官方说明】\n" + shopBusinessProperties.toBriefMarkdown();
     }
 }

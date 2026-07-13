@@ -34,3 +34,8 @@ build/
 
 ### 上传文档落盘 ###
 data/
+
+### 本地敏感配置 ###
+application-local.yml
+.env
+.env.*

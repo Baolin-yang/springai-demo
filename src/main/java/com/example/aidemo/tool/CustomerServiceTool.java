@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /**
  * 京东客服演示：订单 / 商品查询工具，供大模型 Function Calling 调用。
- * 需在 {@link org.springframework.ai.chat.client.ChatClient.Builder#defaultTools(Object...)} 中注册。
+ *
  */
 @Component
 public class CustomerServiceTool {

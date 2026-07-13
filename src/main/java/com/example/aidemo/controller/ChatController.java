@@ -1,5 +1,6 @@
 package com.example.aidemo.controller;
 
+import com.example.aidemo.dto.ChatRagAnswer;
 import com.example.aidemo.dto.ChatRequest;
 import com.example.aidemo.service.ChatService;
 import org.springframework.util.StringUtils;
@@ -33,6 +34,14 @@ public class ChatController {
     @PostMapping("/chat")
     public String chatPost(@RequestBody ChatRequest request) {
         return chatService.chatWithRag(request.getSessionId(), request.getMessage(), request.getUserId());
+    }
+
+    /**
+     * 带 RAG 的对话，响应中包含 {@code ragSources}（命中片段 id、metadata、预览），便于溯源与展示。
+     */
+    @PostMapping("/chat/detail")
+    public ChatRagAnswer chatPostWithSources(@RequestBody ChatRequest request) {
+        return chatService.chatWithRagDetail(request.getSessionId(), request.getMessage(), request.getUserId());
     }
 
     @GetMapping("/chat/history")
